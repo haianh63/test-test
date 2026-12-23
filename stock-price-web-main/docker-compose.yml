@@ -1,0 +1,50 @@
+version: "3.9"
+
+services:
+  redis:
+    image: redis:7-alpine
+    container_name: stock_redis
+    restart: unless-stopped
+    volumes:
+      - redis_data:/data
+    networks:
+      - stock_net
+
+  backend:
+    build:
+      context: ./backend
+    container_name: stock_backend
+    restart: unless-stopped
+    env_file:
+      - ./backend/.env
+    environment:
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+    depends_on:
+      - redis
+    networks:
+      - stock_net
+    # Không expose ra ngoài — chỉ nginx mới gọi được
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        # Nếu chạy sau Nginx/Caddy reverse proxy ở VPS, đổi thành domain thật
+        VITE_BASE_URL: http://localhost/api
+        VITE_WS_BASE_URL: http://localhost
+    container_name: stock_frontend
+    restart: unless-stopped
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+    networks:
+      - stock_net
+
+volumes:
+  redis_data:
+
+networks:
+  stock_net:
+    driver: bridge
