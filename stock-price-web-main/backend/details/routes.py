@@ -10,34 +10,42 @@ details = Blueprint('details', __name__)
 
 @details.route("", methods=['POST'])
 def getStockDetails():
-    key = "stock-details"
-    data = request.json
-    symbol = data.get("symbol")
-    market = data.get("market")
-    date = get_n_nearest_workdays(datetime.now() - timedelta(days=1))[0]
+    try:
+        data = request.json
+        symbol = data.get("symbol")
+        market = data.get("market")
+        date = get_n_nearest_workdays(datetime.now() - timedelta(days=1))[0]
+        key = f"stock-details:{symbol.upper()}:{date}"
 
-    if redis_client.exists(key):
-        response = json.loads(redis_client.get(key))
-    else:
-        response = md_get_stock_price(symbol, market, date, date)["data"]
-        redis_client.set(key, json.dumps(response))
+        if redis_client.exists(key):
+            response = json.loads(redis_client.get(key))
+        else:
+            response = md_get_stock_price(symbol, market, date, date)["data"]
+            redis_client.set(key, json.dumps(response))
+            
+        data = list(filter(lambda item: symbol.lower() == item["Symbol"].lower(), response))
         
-    data = list(filter(lambda item: symbol.lower() == item["Symbol"].lower(), response))
-    company_response = md_get_securities_details(symbol, market)["data"]
+        if not data:
+            return jsonify({"error": f"Symbol {symbol} not found"}), 404
+        
+        company_response = md_get_securities_details(symbol, market)["data"]
 
-    parsedData = {
-        "Symbol": data[0]["Symbol"],
-        "CurrentPrice": data[0]["ClosePrice"],
-        "OpenPrice": data[0]["OpenPrice"],
-        "HighestPrice": data[0]["HighestPrice"],
-        "LowestPrice": data[0]["LowestPrice"],
-        "CompanyName": company_response[0]["RepeatedInfo"][0]["SymbolName"],
-        "EngCompanyName": company_response[0]["RepeatedInfo"][0]["SymbolEngName"],
-        "CeilingPrice": data[0]["CeilingPrice"],
-        "FloorPrice": data[0]["FloorPrice"],
-        "RefPrice": data[0]["RefPrice"]
-    }
-    return jsonify(parsedData)
+        parsedData = {
+            "Symbol": data[0]["Symbol"],
+            "CurrentPrice": data[0]["ClosePrice"],
+            "OpenPrice": data[0]["OpenPrice"],
+            "HighestPrice": data[0]["HighestPrice"],
+            "LowestPrice": data[0]["LowestPrice"],
+            "CompanyName": company_response[0]["RepeatedInfo"][0]["SymbolName"],
+            "EngCompanyName": company_response[0]["RepeatedInfo"][0]["SymbolEngName"],
+            "CeilingPrice": data[0]["CeilingPrice"],
+            "FloorPrice": data[0]["FloorPrice"],
+            "RefPrice": data[0]["RefPrice"]
+        }
+        return jsonify(parsedData)
+    except Exception as e:
+        print(f"Error in getStockDetails: {e}")
+        return jsonify({"error": str(e)}), 500
 
 @details.route("/intraday", methods=['POST'])
 def getIntradayStockPrice():
