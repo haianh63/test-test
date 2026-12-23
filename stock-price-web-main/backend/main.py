@@ -43,20 +43,22 @@ def handle_connect():
             data.append(parsed_value)
     socketio.emit('connect_update', data)
 
+# Start background threads (chạy ngay khi import, không cần if __name__)
+markets = ["HOSE", "HOSE", "HOSE", "HOSE", "HOSE", "HOSE", "HOSE", "HOSE", "UPCOM"]
+symbols = ["VCI", "SSI", "HDB", "VPB", "BID", "VCB", "FPT", "CMG", "MFS"]
+
+listen_market_thread = threading.Thread(target=listen_data_stream, daemon=True)
+listen_market_thread.start()
+
+market_thread = threading.Thread(target=get_data_stream, daemon=True)
+market_thread.start()
+
+predictions_thread = threading.Thread(target=predictListSymbol, daemon=True, args=(symbols, markets))
+predictions_thread.start()
+
+print("Background threads started!")
+
 if __name__ == "__main__":
-    markets = ["HOSE", "HOSE", "HOSE", "HOSE", "HOSE", "HOSE", "HOSE", "HOSE", "UPCOM"]
-    symbols = ["VCI", "SSI", "HDB", "VPB", "BID", "VCB", "FPT", "CMG", "MFS"]
-    listen_market_thread = threading.Thread(target=listen_data_stream, daemon=True)
-    listen_market_thread.start()
-
-    market_thread = threading.Thread(target=get_data_stream, daemon=True)
-    # market_thread = threading.Thread(target=simulate_get_data, daemon=True)
-    market_thread.start()
-
-    predictions_thread = threading.Thread(target=predictListSymbol, daemon=True, args=(symbols, markets))
-    predictions_thread.start()
-
-    # md_get_daily_index()
     port = int(os.environ.get("PORT", 5000))
     socketio.run(app, host="0.0.0.0", port=port)
 	
