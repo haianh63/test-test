@@ -33,31 +33,6 @@ def predict(prices_30_days):
         predicted.append(round(current_price, 2))
 
     return predicted
-    predictions = model.predict(X_recent)
-    predictions = close_scaler.inverse_transform(predictions)
-    # print(f"{symbol} Predicted Close Prices for the Next {FORECAST_LENGTH} Trading Days:", predictions.flatten())
-    return predictions.flatten()
-
-@predictions.route("", methods=['POST'])
-def getPredicts():
-    data = request.json
-    symbol = data.get("symbol").upper()
-    market = data.get("market").upper()
-    key = f"predict-{symbol}"
-    interval = generate_intervals(1)[0]
-
-    if redis_client.exists(key):
-        predictions = json.loads(redis_client.get(key))
-    else:
-        response = md_get_stock_price(symbol, market, interval[0], interval[1])["data"]
-        data = [[item['TradingDate'], float(item['OpenPrice']),
-                 float(item['HighestPrice']), float(item['LowestPrice']),
-                 float(item['ClosePrice']), float(item['TotalMatchVol'])] for item in response]
-        data = pd.DataFrame(data, columns=['date', 'open', 'high', 'low', 'close', 'volume'])
-        features = ['open', 'high', 'low', 'close', 'volume']
-        target = 'close'
-        date_col = 'date'
-        SEQ_LENGTH = 20
 
 @predictions.route("", methods=['POST'])
 def getPredicts():
@@ -110,4 +85,3 @@ def predictListSymbol(symbols, markets):
     redis_client.set(key, json.dumps(parsed_data))
 
     print("Fetch in background complete")
-
