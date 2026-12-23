@@ -2,6 +2,7 @@ from huggingface_hub import InferenceClient
 from langchain_community.embeddings import HuggingFaceEmbeddings
 from langchain_community.vectorstores import FAISS
 import os
+import time
 
 # Simple wrapper for Hugging Face Inference Client
 class HuggingFaceInferenceLLM:
